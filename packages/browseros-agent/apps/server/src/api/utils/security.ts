@@ -59,8 +59,17 @@ export function isTrustedBrowserOrigin(
   allowedOrigins: string[],
 ): boolean {
   const origin = getRequestOrigin(c)
-  if (!origin || !allowedOrigins.includes(origin)) return false
-  return hasTrustedReferer(c, allowedOrigins)
+  if (!origin) return false
+
+  if (allowedOrigins.includes(origin)) {
+    return hasTrustedReferer(c, allowedOrigins)
+  }
+
+  if (isDevelopmentExtensionOrigin(origin)) {
+    return hasDevelopmentExtensionReferer(c)
+  }
+
+  return false
 }
 
 export function hasValidLocalServerAuth(
@@ -75,4 +84,23 @@ export function hasValidLocalServerAuth(
   if (expected.length !== actual.length) return false
 
   return timingSafeEqual(expected, actual)
+}
+
+function isDevelopmentExtensionOrigin(origin: string): boolean {
+  if (process.env.NODE_ENV === 'production') {
+    return false
+  }
+
+  return /^chrome-extension:\/\/[a-p]{32}$/i.test(origin)
+}
+
+function hasDevelopmentExtensionReferer(c: Context<Env>): boolean {
+  const referer = c.req.header('referer')
+  if (!referer) return true
+
+  try {
+    return isDevelopmentExtensionOrigin(new URL(referer).origin)
+  } catch {
+    return false
+  }
 }
