@@ -13,20 +13,24 @@ import (
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
+const localServerAuthHeader = "X-BrowserOS-Server-Auth"
+
 type Client struct {
 	BaseURL    string
 	HTTPClient *http.Client
 	Version    string
 	Debug      bool
+	AuthToken  string
 }
 
-func NewClient(baseURL, version string, timeout time.Duration) *Client {
+func NewClient(baseURL, authToken, version string, timeout time.Duration) *Client {
 	return &Client{
 		BaseURL: baseURL,
 		HTTPClient: &http.Client{
 			Timeout: timeout,
 		},
 		Version: version,
+		AuthToken: authToken,
 	}
 }
 
@@ -38,7 +42,7 @@ func (c *Client) connect(ctx context.Context) (*sdkmcp.ClientSession, error) {
 
 	transport := &sdkmcp.StreamableClientTransport{
 		Endpoint:             c.BaseURL + "/mcp",
-		HTTPClient:           c.HTTPClient,
+		HTTPClient:           c.authHTTPClient(),
 		DisableStandaloneSSE: true,
 	}
 
@@ -185,7 +189,15 @@ func (c *Client) Status() (map[string]any, error) {
 }
 
 func (c *Client) restGET(path string) (map[string]any, error) {
-	resp, err := c.HTTPClient.Get(c.BaseURL + path)
+	req, err := http.NewRequest(http.MethodGet, c.BaseURL+path, nil)
+	if err != nil {
+		return nil, fmt.Errorf("build request: %w", err)
+	}
+	if c.AuthToken != "" {
+		req.Header.Set(localServerAuthHeader, c.AuthToken)
+	}
+
+	resp, err := c.HTTPClient.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("cannot connect to BrowserOS at %s: %w\n\n"+
 			"  If BrowserOS is running on a different port:  browseros-cli init --auto\n"+
@@ -204,4 +216,43 @@ func (c *Client) restGET(path string) (map[string]any, error) {
 		return nil, fmt.Errorf("parse response: %w", err)
 	}
 	return data, nil
+}
+
+func (c *Client) authHTTPClient() *http.Client {
+	if c.AuthToken == "" {
+		return c.HTTPClient
+	}
+
+	baseTransport, ok := c.HTTPClient.Transport.(*authRoundTripper)
+	if ok {
+		return &http.Client{
+			Timeout:   c.HTTPClient.Timeout,
+			Transport: baseTransport,
+		}
+	}
+
+	transport := c.HTTPClient.Transport
+	if transport == nil {
+		transport = http.DefaultTransport
+	}
+
+	return &http.Client{
+		Timeout: c.HTTPClient.Timeout,
+		Transport: &authRoundTripper{
+			token: c.AuthToken,
+			base:  transport,
+		},
+	}
+}
+
+type authRoundTripper struct {
+	token string
+	base  http.RoundTripper
+}
+
+func (t *authRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	cloned := req.Clone(req.Context())
+	cloned.Header = req.Header.Clone()
+	cloned.Header.Set(localServerAuthHeader, t.token)
+	return t.base.RoundTrip(cloned)
 }

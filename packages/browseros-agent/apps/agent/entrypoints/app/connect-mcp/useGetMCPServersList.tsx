@@ -1,4 +1,5 @@
 import useSWR from 'swr'
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 import { useAgentServerUrl } from '@/lib/browseros/useBrowserOSProviders'
 
 interface McpServerResponse {
@@ -10,7 +11,7 @@ interface McpServerResponse {
 }
 
 const getAllManagedServers = async ([hostUrl]: [hostUrl: string]) => {
-  const response = await fetch(`${hostUrl}/klavis/servers`)
+  const response = await fetchAgentServer(`${hostUrl}/klavis/servers`)
   const servers = (await response.json()) as McpServerResponse
   return servers
 }

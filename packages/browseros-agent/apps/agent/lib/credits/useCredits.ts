@@ -1,5 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getAgentServerUrl } from '@/lib/browseros/helpers'
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 
 export interface CreditsInfo {
   credits: number
@@ -11,7 +12,7 @@ const CREDITS_QUERY_KEY = ['credits']
 
 async function fetchCredits(): Promise<CreditsInfo> {
   const baseUrl = await getAgentServerUrl()
-  const response = await fetch(`${baseUrl}/credits`)
+  const response = await fetchAgentServer(`${baseUrl}/credits`)
   if (!response.ok)
     throw new Error(`Failed to fetch credits: ${response.status}`)
   return response.json()

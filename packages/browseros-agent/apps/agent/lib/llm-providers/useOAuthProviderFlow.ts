@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 import { track } from '@/lib/metrics/track'
 import {
   type ClientAuthConfig,
@@ -122,18 +123,21 @@ export function useOAuthProviderFlow(
     })
 
     startTokenPolling(auth, deviceData, codeVerifier, async (token) => {
-      await fetch(`${serverUrl}/oauth/${config.providerType}/token`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(token),
-      })
+      await fetchAgentServer(
+        `${serverUrl}/oauth/${config.providerType}/token`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(token),
+        },
+      )
       startPolling()
     })
   }
 
   // Server-side: server handles device code + polling
   async function handleServerAuth(agentServerUrl: string) {
-    const res = await fetch(
+    const res = await fetchAgentServer(
       `${agentServerUrl}/oauth/${config.providerType}/start`,
     )
 

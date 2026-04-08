@@ -89,6 +89,8 @@ export type Env = {
 export interface HttpServerConfig {
   port: number
   host?: string
+  localAuthToken: string
+  allowedBrowserOrigins: string[]
 
   version: string
   browser: Browser

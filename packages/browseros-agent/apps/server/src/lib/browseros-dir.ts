@@ -1,5 +1,13 @@
 import { unlinkSync } from 'node:fs'
-import { mkdir, readdir, rm, stat, writeFile } from 'node:fs/promises'
+import {
+  chmod,
+  mkdir,
+  readdir,
+  rename,
+  rm,
+  stat,
+  writeFile,
+} from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { PATHS } from '@browseros/shared/constants/paths'
@@ -41,7 +49,13 @@ export function getServerConfigPath(): string {
 export async function writeServerConfig(
   config: ServerDiscoveryConfig,
 ): Promise<void> {
-  await writeFile(getServerConfigPath(), `${JSON.stringify(config, null, 2)}\n`)
+  const target = getServerConfigPath()
+  const temp = `${target}.tmp`
+  const payload = `${JSON.stringify(config, null, 2)}\n`
+
+  await writeFile(temp, payload, { mode: 0o600 })
+  await chmod(temp, 0o600)
+  await rename(temp, target)
 }
 
 export function removeServerConfigSync(): void {

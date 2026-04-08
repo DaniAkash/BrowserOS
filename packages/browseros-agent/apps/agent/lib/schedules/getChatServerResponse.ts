@@ -1,6 +1,7 @@
 import { createParser, type EventSourceMessage } from 'eventsource-parser'
 import type { ChatMode } from '@/entrypoints/sidepanel/index/chatTypes'
 import { getAgentServerUrl } from '@/lib/browseros/helpers'
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 import {
   createDefaultBrowserOSProvider,
   defaultProviderIdStorage,
@@ -106,7 +107,7 @@ export async function getChatServerResponse(
     // biome-ignore lint/style/noNonNullAssertion: filter guarantees url exists
     .map((s) => ({ name: s.displayName, url: s.config!.url }))
 
-  const response = await fetch(`${agentServerUrl}/chat`, {
+  const response = await fetchAgentServer(`${agentServerUrl}/chat`, {
     method: 'POST',
     signal: request.signal,
     headers: {

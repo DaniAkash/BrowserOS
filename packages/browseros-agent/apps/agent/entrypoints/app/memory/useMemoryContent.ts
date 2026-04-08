@@ -1,15 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 import { useAgentServerUrl } from '@/lib/browseros/useBrowserOSProviders'
 
 async function fetchMemory(baseUrl: string): Promise<string> {
-  const response = await fetch(`${baseUrl}/memory`)
+  const response = await fetchAgentServer(`${baseUrl}/memory`)
   if (!response.ok) throw new Error(`HTTP ${response.status}`)
   const data = await response.json()
   return data.content || ''
 }
 
 async function saveMemory(baseUrl: string, content: string): Promise<void> {
-  const response = await fetch(`${baseUrl}/memory`, {
+  const response = await fetchAgentServer(`${baseUrl}/memory`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ content }),

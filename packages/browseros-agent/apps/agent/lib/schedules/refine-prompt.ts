@@ -1,4 +1,5 @@
 import { getAgentServerUrl } from '@/lib/browseros/helpers'
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 import {
   createDefaultBrowserOSProvider,
   defaultProviderIdStorage,
@@ -37,7 +38,7 @@ export async function refinePrompt(params: {
   const agentServerUrl = await getAgentServerUrl()
   const provider = await resolveProvider(params.providerId)
 
-  const response = await fetch(`${agentServerUrl}/refine-prompt`, {
+  const response = await fetchAgentServer(`${agentServerUrl}/refine-prompt`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

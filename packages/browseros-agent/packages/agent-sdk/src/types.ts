@@ -12,6 +12,7 @@ export type { BrowserContext, LLMConfig, LLMProvider, UIMessageStreamEvent }
  */
 export interface AgentOptions {
   url: string
+  token?: string
   llm?: LLMConfig
   /** Browser context for targeting specific windows/tabs and MCP servers */
   browserContext?: BrowserContext

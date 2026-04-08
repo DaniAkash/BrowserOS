@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
+import { timingSafeEqual } from 'node:crypto'
 import type { Context } from 'hono'
 import type { Env } from '../types'
 
@@ -20,34 +21,58 @@ const LOCALHOST_ADDRESSES = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
  * @param c - Hono context with Bun server binding
  * @returns true if request is from localhost, false otherwise
  */
-export function isLocalhostRequest(c: Context<Env>): boolean {
+export function isLoopbackRequest(c: Context<Env>): boolean {
   const server = c.env.server
   const request = c.req.raw
 
-  // 1. CHECK ACTUAL TCP CONNECTION IP (cannot be spoofed)
   const socketAddr = server.requestIP(request)
-  if (!socketAddr || !LOCALHOST_ADDRESSES.has(socketAddr.address)) {
-    return false
-  }
+  return !!socketAddr && LOCALHOST_ADDRESSES.has(socketAddr.address)
+}
 
-  // 2. Also check Host header (defense in depth)
+export function hasTrustedLocalHostHeader(c: Context<Env>): boolean {
   const host = c.req.header('host')
   if (!host) return false
   const hostname = host.split(':')[0]
-  if (hostname !== '127.0.0.1' && hostname !== 'localhost') return false
+  return hostname === '127.0.0.1' || hostname === 'localhost'
+}
 
-  // 3. Check referer if present (defense in depth)
+export function getRequestOrigin(c: Context<Env>): string | null {
+  return c.req.header('origin')?.trim() || null
+}
+
+export function hasTrustedReferer(
+  c: Context<Env>,
+  allowedOrigins: string[],
+): boolean {
   const referer = c.req.header('referer')
-  if (referer) {
-    try {
-      const url = new URL(referer)
-      if (url.hostname !== '127.0.0.1' && url.hostname !== 'localhost') {
-        return false
-      }
-    } catch {
-      return false
-    }
-  }
+  if (!referer) return true
 
-  return true
+  try {
+    return allowedOrigins.includes(new URL(referer).origin)
+  } catch {
+    return false
+  }
+}
+
+export function isTrustedBrowserOrigin(
+  c: Context<Env>,
+  allowedOrigins: string[],
+): boolean {
+  const origin = getRequestOrigin(c)
+  if (!origin || !allowedOrigins.includes(origin)) return false
+  return hasTrustedReferer(c, allowedOrigins)
+}
+
+export function hasValidLocalServerAuth(
+  c: Context<Env>,
+  localAuthToken: string,
+): boolean {
+  const providedToken = c.req.header('X-BrowserOS-Server-Auth')
+  if (!providedToken) return false
+
+  const expected = Buffer.from(localAuthToken)
+  const actual = Buffer.from(providedToken)
+  if (expected.length !== actual.length) return false
+
+  return timingSafeEqual(expected, actual)
 }

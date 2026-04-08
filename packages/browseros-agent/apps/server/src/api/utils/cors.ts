@@ -10,11 +10,21 @@ type CorsOptions = Parameters<typeof cors>[0]
 
 /**
  * Default CORS configuration for the HTTP server.
- * Permissive since MCP endpoints are protected by localhost check.
+ * Only BrowserOS-owned origins should be allowed to access the local API.
  */
-export const defaultCorsConfig: CorsOptions = {
-  origin: (origin: string | undefined) => origin || '*',
-  allowMethods: ['GET', 'POST', 'DELETE', 'OPTIONS'],
-  allowHeaders: ['Content-Type', 'Authorization', 'Accept'],
-  credentials: true,
+export function createCorsConfig(allowedOrigins: string[]): CorsOptions {
+  return {
+    origin: (origin: string | undefined) => {
+      if (!origin) return null
+      return allowedOrigins.includes(origin) ? origin : null
+    },
+    allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    allowHeaders: [
+      'Content-Type',
+      'Authorization',
+      'Accept',
+      'X-BrowserOS-Server-Auth',
+    ],
+    credentials: false,
+  }
 }

@@ -14,4 +14,7 @@ export interface ServerDiscoveryConfig {
   browseros_version?: string
   chromium_version?: string
   browseros_id?: string
+  auth_scheme?: string
+  auth_header?: string
+  auth_token?: string
 }

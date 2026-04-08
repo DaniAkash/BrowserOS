@@ -1,4 +1,5 @@
 import useSWRMutation from 'swr/mutation'
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 import { useAgentServerUrl } from '@/lib/browseros/useBrowserOSProviders'
 
 interface RemoveServerResponse {
@@ -14,7 +15,7 @@ const removeManagedServer = async (
   url: string,
   { arg }: { arg: { serverName: string } },
 ): Promise<RemoveServerResponse> => {
-  const response = await fetch(url, {
+  const response = await fetchAgentServer(url, {
     method: 'DELETE',
     headers: {
       'Content-Type': 'application/json',

@@ -20,6 +20,8 @@ import { initializeOAuth } from '../lib/clients/oauth'
 import { getDb } from '../lib/db'
 import { logger } from '../lib/logger'
 import { Sentry } from '../lib/sentry'
+import { requireLocalServerAuth } from './middleware/local-api-protection'
+import { createAuthRoutes } from './routes/auth'
 import { createChatRoutes } from './routes/chat'
 import { createCreditsRoutes } from './routes/credits'
 import { createHealthRoute } from './routes/health'
@@ -39,7 +41,7 @@ import {
   type KlavisProxyHandle,
 } from './services/klavis/strata-proxy'
 import type { Env, HttpServerConfig } from './types'
-import { defaultCorsConfig } from './utils/cors'
+import { createCorsConfig } from './utils/cors'
 
 async function assertPortAvailable(port: number): Promise<void> {
   const net = await import('node:net')
@@ -67,8 +69,10 @@ async function assertPortAvailable(port: number): Promise<void> {
 export async function createHttpServer(config: HttpServerConfig) {
   const {
     port,
-    host = '0.0.0.0',
+    host = '127.0.0.1',
     browserosId,
+    localAuthToken,
+    allowedBrowserOrigins,
     executionDir,
     resourcesDir,
     version,
@@ -101,9 +105,14 @@ export async function createHttpServer(config: HttpServerConfig) {
     }
   }
 
+  const authGuard = requireLocalServerAuth(localAuthToken)
+  const corsConfig = createCorsConfig(allowedBrowserOrigins)
+
   const app = new Hono<Env>()
-    .use('/*', cors(defaultCorsConfig))
+    .use('/*', cors(corsConfig))
     .route('/health', createHealthRoute({ browser }))
+    .route('/auth', createAuthRoutes({ allowedBrowserOrigins, localAuthToken }))
+    .use('/shutdown', authGuard)
     .route(
       '/shutdown',
       createShutdownRoute({
@@ -119,11 +128,23 @@ export async function createHttpServer(config: HttpServerConfig) {
       }),
     )
     .route('/status', createStatusRoute({ browser }))
+    .use('/soul/*', authGuard)
+    .use('/soul', authGuard)
     .route('/soul', createSoulRoutes())
+    .use('/memory/*', authGuard)
+    .use('/memory', authGuard)
     .route('/memory', createMemoryRoutes())
+    .use('/skills/*', authGuard)
+    .use('/skills', authGuard)
     .route('/skills', createSkillsRoutes())
+    .use('/test-provider/*', authGuard)
+    .use('/test-provider', authGuard)
     .route('/test-provider', createProviderRoutes({ browserosId }))
+    .use('/refine-prompt/*', authGuard)
+    .use('/refine-prompt', authGuard)
     .route('/refine-prompt', createRefinePromptRoutes({ browserosId }))
+    .use('/oauth/*', authGuard)
+    .use('/oauth', authGuard)
     .route(
       '/oauth',
       tokenManager
@@ -132,7 +153,11 @@ export async function createHttpServer(config: HttpServerConfig) {
             c.json({ error: 'OAuth not available' }, 503),
           ),
     )
+    .use('/klavis/*', authGuard)
+    .use('/klavis', authGuard)
     .route('/klavis', createKlavisRoutes({ browserosId: browserosId || '' }))
+    .use('/credits/*', authGuard)
+    .use('/credits', authGuard)
     .route(
       '/credits',
       createCreditsRoutes({
@@ -142,6 +167,8 @@ export async function createHttpServer(config: HttpServerConfig) {
           : undefined,
       }),
     )
+    .use('/mcp/*', authGuard)
+    .use('/mcp', authGuard)
     .route(
       '/mcp',
       createMcpRoutes({
@@ -153,6 +180,8 @@ export async function createHttpServer(config: HttpServerConfig) {
         klavisProxy,
       }),
     )
+    .use('/chat/*', authGuard)
+    .use('/chat', authGuard)
     .route(
       '/chat',
       createChatRoutes({
@@ -162,6 +191,8 @@ export async function createHttpServer(config: HttpServerConfig) {
         aiSdkDevtoolsEnabled: config.aiSdkDevtoolsEnabled,
       }),
     )
+    .use('/sdk/*', authGuard)
+    .use('/sdk', authGuard)
     .route(
       '/sdk',
       createSdkRoutes({

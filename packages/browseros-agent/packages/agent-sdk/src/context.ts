@@ -6,6 +6,7 @@ import type { BrowserContext, LLMConfig, UIMessageStreamEvent } from './types'
  */
 export interface AgentContext {
   readonly baseUrl: string
+  readonly token?: string
   readonly llmConfig?: LLMConfig
   readonly browserContext?: BrowserContext
   readonly signal?: AbortSignal

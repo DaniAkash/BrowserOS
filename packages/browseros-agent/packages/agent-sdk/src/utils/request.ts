@@ -2,6 +2,8 @@ import type { AgentContext } from '../context'
 import type { AgentSDKError } from '../errors'
 import { ConnectionError } from '../errors'
 
+const LOCAL_SERVER_AUTH_HEADER = 'X-BrowserOS-Server-Auth'
+
 type ErrorConstructor = new (
   message: string,
   statusCode?: number,
@@ -21,7 +23,10 @@ export async function request<T>(
   try {
     response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(ctx.token ? { [LOCAL_SERVER_AUTH_HEADER]: ctx.token } : {}),
+      },
       body: JSON.stringify(body),
       signal: ctx.signal,
     })

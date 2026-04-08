@@ -177,7 +177,12 @@ func newClient() *mcp.Client {
 		output.Error(err.Error(), 1)
 	}
 
-	c := mcp.NewClient(baseURL, version, timeout)
+	var authToken string
+	if discovery := loadBrowserosServerConfig(); discovery != nil && normalizeServerURL(discovery.URL) == baseURL {
+		authToken = strings.TrimSpace(discovery.AuthToken)
+	}
+
+	c := mcp.NewClient(baseURL, authToken, version, timeout)
 	c.Debug = debug
 	return c
 }
@@ -316,25 +321,35 @@ type serverDiscoveryConfig struct {
 	ServerVersion    string `json:"server_version"`
 	BrowserOSVersion string `json:"browseros_version,omitempty"`
 	ChromiumVersion  string `json:"chromium_version,omitempty"`
+	AuthScheme       string `json:"auth_scheme,omitempty"`
+	AuthHeader       string `json:"auth_header,omitempty"`
+	AuthToken        string `json:"auth_token,omitempty"`
 }
 
-func loadBrowserosServerURL() string {
+func loadBrowserosServerConfig() *serverDiscoveryConfig {
 	home, err := os.UserHomeDir()
 	if err != nil {
-		return ""
+		return nil
 	}
 
 	data, err := os.ReadFile(filepath.Join(home, ".browseros", "server.json"))
 	if err != nil {
-		return ""
+		return nil
 	}
 
 	var sc serverDiscoveryConfig
 	if err := json.Unmarshal(data, &sc); err != nil {
-		return ""
+		return nil
 	}
 
-	return normalizeServerURL(sc.URL)
+	return &sc
+}
+
+func loadBrowserosServerURL() string {
+	if sc := loadBrowserosServerConfig(); sc != nil {
+		return normalizeServerURL(sc.URL)
+	}
+	return ""
 }
 
 func normalizeServerURL(raw string) string {

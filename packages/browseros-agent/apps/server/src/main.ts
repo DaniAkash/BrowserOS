@@ -9,9 +9,14 @@
  */
 
 import type { Database } from 'bun:sqlite'
+import { randomBytes } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { EXIT_CODES } from '@browseros/shared/constants/exit-codes'
+import {
+  LOCAL_SERVER_AUTH_HEADER,
+  LOCAL_SERVER_AUTH_SCHEME,
+} from '@browseros/shared/constants/local-api-auth'
 import { createHttpServer } from './api/server'
 import { CdpBackend } from './browser/backends/cdp'
 import { Browser } from './browser/browser'
@@ -71,13 +76,16 @@ export class Application {
     }
 
     const browser = new Browser(cdp)
+    const localAuthToken = createLocalAuthToken()
 
     logger.info(`Loaded ${registry.names().length} unified tools`)
 
     try {
       await createHttpServer({
         port: this.config.serverPort,
-        host: '0.0.0.0',
+        host: '127.0.0.1',
+        localAuthToken,
+        allowedBrowserOrigins: this.config.allowedBrowserOrigins,
         version: VERSION,
         browser,
         registry,
@@ -101,6 +109,9 @@ export class Application {
         browseros_version: this.config.instanceBrowserosVersion,
         chromium_version: this.config.instanceChromiumVersion,
         browseros_id: identity.getBrowserOSId(),
+        auth_scheme: LOCAL_SERVER_AUTH_SCHEME,
+        auth_header: LOCAL_SERVER_AUTH_HEADER,
+        auth_token: localAuthToken,
       })
     } catch (error) {
       logger.warn('Failed to write server config for auto-discovery', {
@@ -234,4 +245,8 @@ export class Application {
     logger.info(`  HTTP Server: http://127.0.0.1:${this.config.serverPort}`)
     logger.info('')
   }
+}
+
+function createLocalAuthToken(): string {
+  return randomBytes(32).toString('base64url')
 }

@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 import { useAgentServerUrl } from '@/lib/browseros/useBrowserOSProviders'
 
 interface UserMCPIntegrationsList {
@@ -14,7 +15,7 @@ export const INTEGRATIONS_QUERY_KEY = 'klavis-user-integrations'
 const getUserMCPIntegrations = async (
   hostUrl: string,
 ): Promise<UserMCPIntegrationsList> => {
-  const response = await fetch(`${hostUrl}/klavis/user-integrations`)
+  const response = await fetchAgentServer(`${hostUrl}/klavis/user-integrations`)
   const data = (await response.json()) as UserMCPIntegrationsList
   return data
 }

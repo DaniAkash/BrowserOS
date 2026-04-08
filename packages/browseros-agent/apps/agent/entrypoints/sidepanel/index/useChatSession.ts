@@ -6,6 +6,7 @@ import { useSearchParams } from 'react-router'
 import useDeepCompareEffect from 'use-deep-compare-effect'
 import type { Provider } from '@/components/chat/chatComponentTypes'
 import { Capabilities, Feature } from '@/lib/browseros/capabilities'
+import { localServerFetch } from '@/lib/browseros/serverAuth'
 import { useAgentServerUrl } from '@/lib/browseros/useBrowserOSProviders'
 import type { ChatAction } from '@/lib/chat-actions/types'
 import {
@@ -230,6 +231,7 @@ export const useChatSession = (options?: ChatSessionOptions) => {
     error: chatError,
   } = useChat({
     transport: new DefaultChatTransport({
+      fetch: localServerFetch,
       // Important: this chat logic is also used in apps/agent/lib/schedules/getChatServerResponse.ts for scheduled jobs. Make sure to keep them in sync for any future changes.
       prepareSendMessagesRequest: async ({ messages }) => {
         const activeTabsList = await chrome.tabs.query({

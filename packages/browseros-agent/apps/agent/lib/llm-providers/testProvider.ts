@@ -1,3 +1,4 @@
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 import type { LlmProviderConfig } from './types'
 
 /**
@@ -21,7 +22,7 @@ export async function testProvider(
   const startTime = performance.now()
 
   try {
-    const response = await fetch(`${agentServerUrl}/test-provider`, {
+    const response = await fetchAgentServer(`${agentServerUrl}/test-provider`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

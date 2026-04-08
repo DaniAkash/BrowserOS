@@ -1,4 +1,5 @@
 import useSWRMutation from 'swr/mutation'
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 import { useAgentServerUrl } from '@/lib/browseros/useBrowserOSProviders'
 
 interface SubmitApiKeyResponse {
@@ -14,7 +15,7 @@ const submitApiKey = async (
   url: string,
   { arg }: { arg: { serverName: string; apiKey: string; apiKeyUrl: string } },
 ): Promise<SubmitApiKeyResponse> => {
-  const response = await fetch(url, {
+  const response = await fetchAgentServer(url, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

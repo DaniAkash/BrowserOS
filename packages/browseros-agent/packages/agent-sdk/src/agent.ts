@@ -43,6 +43,7 @@ import type {
  */
 export class Agent implements AsyncDisposable, AgentContext {
   readonly baseUrl: string
+  readonly token?: string
   readonly llmConfig?: LLMConfig
   readonly signal?: AbortSignal
   readonly browserContext?: BrowserContext
@@ -54,6 +55,7 @@ export class Agent implements AsyncDisposable, AgentContext {
 
   constructor(options: AgentOptions) {
     this.baseUrl = options.url.replace(/\/$/, '')
+    this.token = options.token
     this.llmConfig = options.llm
     this.progressCallback = options.onProgress
     this.signal = options.signal
@@ -80,6 +82,9 @@ export class Agent implements AsyncDisposable, AgentContext {
     if (this._sessionId) {
       await fetch(`${this.baseUrl}/chat/${this._sessionId}`, {
         method: 'DELETE',
+        headers: this.token
+          ? { 'X-BrowserOS-Server-Auth': this.token }
+          : undefined,
       }).catch(() => {})
     }
   }

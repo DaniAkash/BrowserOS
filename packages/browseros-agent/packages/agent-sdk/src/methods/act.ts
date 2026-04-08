@@ -4,6 +4,8 @@ import type { ActOptions, ActResult } from '../types'
 import { parseSSEStream } from '../utils/sse-parser'
 import { verifyInternal } from './verify'
 
+const LOCAL_SERVER_AUTH_HEADER = 'X-BrowserOS-Server-Auth'
+
 /**
  * Execute the action via SSE stream
  */
@@ -28,7 +30,10 @@ async function executeAct(
   try {
     response = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(ctx.token ? { [LOCAL_SERVER_AUTH_HEADER]: ctx.token } : {}),
+      },
       body: JSON.stringify({
         instruction,
         context: options?.context,

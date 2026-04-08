@@ -1,5 +1,6 @@
 import type { ListToolsResult } from '@modelcontextprotocol/sdk/types.js'
 import * as z from 'zod/v4'
+import { getServerAuthHeaders } from '@/lib/browseros/serverAuth'
 
 /** @public */
 export interface McpTool {
@@ -96,7 +97,12 @@ export async function fetchMcpTools(serverUrl: string): Promise<McpTool[]> {
   const { Client, StreamableHTTPClientTransport, ListToolsResultSchema } =
     await loadMcpSdk()
   const client = new Client(MCP_CLIENT_INFO)
-  const transport = new StreamableHTTPClientTransport(new URL(serverUrl))
+  const authHeaders = await getServerAuthHeaders()
+  const transport = new StreamableHTTPClientTransport(new URL(serverUrl), {
+    requestInit: {
+      headers: authHeaders,
+    },
+  })
 
   try {
     await client.connect(transport)

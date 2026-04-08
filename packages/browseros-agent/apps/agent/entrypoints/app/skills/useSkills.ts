@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { fetchAgentServer } from '@/lib/browseros/serverAuth'
 import { useAgentServerUrl } from '@/lib/browseros/useBrowserOSProviders'
 
 export type SkillMeta = {
@@ -27,14 +28,14 @@ type UpdateSkillInput = Partial<CreateSkillInput> & {
 const SKILLS_QUERY_KEY = 'skills'
 
 async function fetchSkills(baseUrl: string): Promise<SkillMeta[]> {
-  const res = await fetch(`${baseUrl}/skills`)
+  const res = await fetchAgentServer(`${baseUrl}/skills`)
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const data = await res.json()
   return data.skills
 }
 
 async function fetchSkill(baseUrl: string, id: string): Promise<SkillDetail> {
-  const res = await fetch(`${baseUrl}/skills/${id}`)
+  const res = await fetchAgentServer(`${baseUrl}/skills/${id}`)
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const data = await res.json()
   return data.skill
@@ -44,7 +45,7 @@ async function postSkill(
   baseUrl: string,
   input: CreateSkillInput,
 ): Promise<SkillMeta> {
-  const res = await fetch(`${baseUrl}/skills`, {
+  const res = await fetchAgentServer(`${baseUrl}/skills`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
@@ -62,7 +63,7 @@ async function putSkill(
   id: string,
   input: UpdateSkillInput,
 ): Promise<SkillMeta> {
-  const res = await fetch(`${baseUrl}/skills/${id}`, {
+  const res = await fetchAgentServer(`${baseUrl}/skills/${id}`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(input),
@@ -76,7 +77,9 @@ async function putSkill(
 }
 
 async function removeSkill(baseUrl: string, id: string): Promise<void> {
-  const res = await fetch(`${baseUrl}/skills/${id}`, { method: 'DELETE' })
+  const res = await fetchAgentServer(`${baseUrl}/skills/${id}`, {
+    method: 'DELETE',
+  })
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
 }
 

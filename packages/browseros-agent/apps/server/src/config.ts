@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-
+import { DEFAULT_ALLOWED_BROWSER_ORIGINS } from '@browseros/shared/constants/local-api-auth'
 import { Command, InvalidArgumentError } from 'commander'
 import { z } from 'zod'
 
@@ -21,6 +21,7 @@ export const ServerConfigSchema = z.object({
   serverPort: portSchema,
   agentPort: portSchema,
   extensionPort: portSchema.nullable(),
+  allowedBrowserOrigins: z.array(z.string().min(1)),
   resourcesDir: z.string(),
   executionDir: z.string(),
   mcpAllowRemote: z.boolean(),
@@ -129,6 +130,10 @@ function parseCliArgs(argv: string[]): ConfigResult<ParsedCliArgs> {
         'Execution directory for logs and configs',
       )
       .option(
+        '--allowed-browser-origins <origins>',
+        'Comma-separated allowlist for BrowserOS browser origins',
+      )
+      .option(
         '--allow-remote-in-mcp',
         'Allow non-localhost MCP connections',
         false,
@@ -182,6 +187,10 @@ function parseCliArgs(argv: string[]): ConfigResult<ParsedCliArgs> {
         executionDir: opts.executionDir
           ? toAbsolutePath(opts.executionDir, cwd)
           : undefined,
+        allowedBrowserOrigins:
+          typeof opts.allowedBrowserOrigins === 'string'
+            ? parseOrigins(opts.allowedBrowserOrigins)
+            : undefined,
         mcpAllowRemote: opts.allowRemoteInMcp || undefined,
       }),
     },
@@ -222,6 +231,9 @@ function parseConfigFile(filePath?: string): ConfigResult<PartialConfig> {
         extensionPort: cfg.ports?.extension,
         resourcesDir: parseAbsolutePath(cfg.directories?.resources, configDir),
         executionDir: parseAbsolutePath(cfg.directories?.execution, configDir),
+        allowedBrowserOrigins: parseOrigins(
+          cfg.security?.allowed_browser_origins,
+        ),
         mcpAllowRemote:
           cfg.flags?.allow_remote_in_mcp === true ? true : undefined,
         aiSdkDevtoolsEnabled:
@@ -268,6 +280,9 @@ function parseRuntimeEnv(): PartialConfig {
     executionDir: process.env.BROWSEROS_EXECUTION_DIR
       ? toAbsolutePath(process.env.BROWSEROS_EXECUTION_DIR, cwd)
       : undefined,
+    allowedBrowserOrigins: parseOrigins(
+      process.env.BROWSEROS_ALLOWED_BROWSER_ORIGINS,
+    ),
     instanceInstallId: process.env.BROWSEROS_INSTALL_ID,
     instanceClientId: process.env.BROWSEROS_CLIENT_ID,
     aiSdkDevtoolsEnabled:
@@ -301,6 +316,7 @@ function getDefaults(cwd: string): PartialConfig {
   return {
     cdpPort: null,
     extensionPort: null,
+    allowedBrowserOrigins: [...DEFAULT_ALLOWED_BROWSER_ORIGINS],
     resourcesDir: cwd,
     executionDir: cwd,
     mcpAllowRemote: false,
@@ -338,4 +354,17 @@ function toAbsolutePath(target: string, baseDir: string): string {
 function parseAbsolutePath(val: unknown, baseDir: string): string | undefined {
   if (typeof val !== 'string') return undefined
   return toAbsolutePath(val, baseDir)
+}
+
+function parseOrigins(val: unknown): string[] | undefined {
+  const origins =
+    typeof val === 'string'
+      ? val
+          .split(',')
+          .map((origin) => origin.trim())
+          .filter(Boolean)
+      : Array.isArray(val)
+        ? val.filter((origin): origin is string => typeof origin === 'string')
+        : []
+  return origins.length > 0 ? origins : undefined
 }
