@@ -29,7 +29,7 @@ func NewClient(baseURL, authToken, version string, timeout time.Duration) *Clien
 		HTTPClient: &http.Client{
 			Timeout: timeout,
 		},
-		Version: version,
+		Version:   version,
 		AuthToken: authToken,
 	}
 }
